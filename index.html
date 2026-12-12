@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>ParkPoint – Find My Parked Car</title>
+<meta name="theme-color" content="#0f766e">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="ParkPoint">
+<style>
+:root{--bg:#eef3f1;--card:#fff;--ink:#12201b;--mut:#5d6b65;--line:#d9e2de;--pri:#0f766e;--pri2:#0b5f58;--acc:#f59e0b;--bad:#b42318;--ok:#157f3b;--soft:#e3f1ee}
+@media (prefers-color-scheme:dark){:root{--bg:#0e1714;--card:#16221e;--ink:#e8f1ed;--mut:#98a9a2;--line:#27372f;--pri:#2dd4bf;--pri2:#5eead4;--acc:#fbbf24;--bad:#f87171;--ok:#4ade80;--soft:#193029}}
+*{box-sizing:border-box}html,body{margin:0}body{background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;cursor:pointer}a{color:inherit;text-decoration:none}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#app{max-width:480px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column;padding:env(safe-area-inset-top) 0 0}
+.top{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 16px 6px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:22px;letter-spacing:-.3px}
+.logo{width:36px;height:36px;border-radius:11px;background:linear-gradient(135deg,var(--pri),#134e4a);display:grid;place-items:center;color:#fff}
+.chip{display:flex;align-items:center;gap:8px;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:7px 12px;font-size:14px;max-width:55%}
+.chip i{width:9px;height:9px;border-radius:50%;background:var(--ok);flex:none}.chip i.off{background:var(--acc)}
+.chip span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.banner{margin:6px 16px 0;padding:10px 12px;border-radius:12px;font-size:13.5px;background:var(--soft);border:1px solid var(--line)}
+.banner.warn{background:#fff4dc;color:#6b4300;border-color:#f3d59a}.banner.bad{background:#fde8e6;color:var(--bad);border-color:#f3b8b3;font-weight:700}
+@media (prefers-color-scheme:dark){.banner.warn{background:#3a2e12;color:#fbd98a;border-color:#5b4818}.banner.bad{background:#3b1a17}}
+#view{flex:1;padding:8px 16px 96px}
+nav{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);padding:6px 10px calc(8px + env(safe-area-inset-bottom));display:flex;justify-content:space-around;max-width:480px;margin:0 auto}
+nav button{border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:12.5px;color:var(--mut);padding:6px 18px;border-radius:14px}
+nav button.on{background:var(--soft);color:var(--pri);font-weight:700}
+</style>
+<div id="app">
+  <div class="top">
+    <div class="brand"><div class="logo"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.6"/></svg></div>ParkPoint</div>
+    <div class="chip" id="gpsChip"><i></i><span id="gpsTxt">Locating…</span></div>
+  </div>
+  <div id="banner"></div>
+  <main id="view"></main>
+  <nav>
+    <button data-tab="find" class="on"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 16l1.6-5A2 2 0 0 1 8.5 9.6h7a2 2 0 0 1 1.9 1.4L19 16"/><rect x="3" y="16" width="18" height="4" rx="1.5"/><circle cx="7.5" cy="18" r=".6"/><circle cx="16.5" cy="18" r=".6"/></svg>Find car</button>
+    <button data-tab="hist"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/></svg>History</button>
+    <button data-tab="set"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Settings</button>
+  </nav>
+</div>
+
+<style>
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:16px;margin-top:12px}
+.ring{position:relative;width:272px;height:272px;margin:6px auto 0}
+.ring svg{width:100%;height:100%;display:block}
+.ring .mid{position:absolute;inset:0;display:grid;place-items:center;text-align:center;pointer-events:none}
+.big{font-size:44px;font-weight:800;letter-spacing:-1px;line-height:1}.sub{color:var(--mut);font-size:14px;margin-top:4px}
+.here{color:var(--ok)}
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;border:0;border-radius:16px;padding:15px 16px;font-weight:700;background:var(--pri);color:#fff;width:100%;font-size:17px}
+.btn:active{background:var(--pri2)}.btn.alt{background:var(--card);color:var(--ink);border:1px solid var(--line);font-weight:600;font-size:15px;padding:12px 8px;flex-direction:column;gap:4px}
+.btn.line{background:none;color:var(--pri);font-size:15px;padding:10px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:10px}
+.spot b{font-size:18px}.spot .row{display:flex;gap:8px;align-items:flex-start;justify-content:space-between}
+.meta{color:var(--mut);font-size:13.5px;margin-top:2px}.pill{display:inline-block;background:var(--soft);color:var(--pri);border-radius:999px;padding:2px 10px;font-size:13px;font-weight:700;margin-right:6px}
+.photo{width:100%;border-radius:14px;margin-top:10px;display:block;max-height:200px;object-fit:cover}
+.empty{text-align:center;padding:26px 8px}.empty h2{margin:10px 0 4px}.empty p{color:var(--mut);margin:0 0 16px}
+.radar{width:100%;height:170px;border-radius:14px;background:var(--soft);display:block}
+.demo{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}.demo button{border:1px solid var(--line);background:var(--card);border-radius:12px;padding:10px 0;font-weight:700}
+.lbl{font-size:13px;color:var(--mut);margin:12px 0 6px;display:block}
+input[type=text],input[type=number],textarea,select{width:100%;font:inherit;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:11px 12px}
+.list .it{display:flex;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}.list .it:last-child{border:0}
+.list .dot{width:38px;height:38px;border-radius:12px;background:var(--soft);display:grid;place-items:center;flex:none;font-weight:800;color:var(--pri)}
+.list .tx{flex:1;min-width:0}.list .tx div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.x{border:0;background:none;color:var(--bad);font-size:20px;padding:4px 8px}
+.sw{display:flex;align-items:center;justify-content:space-between;padding:12px 0;border-bottom:1px solid var(--line)}.sw:last-child{border:0}
+.tg{width:48px;height:28px;border-radius:99px;border:0;background:var(--line);position:relative;flex:none}.tg::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:left .15s}.tg.on{background:var(--pri)}.tg.on::after{left:23px}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center;z-index:10}
+.sheet{background:var(--card);width:100%;max-width:480px;border-radius:24px 24px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom))}
+.sheet h3{margin:0 0 6px}.chips{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}.chips button{border:1px solid var(--line);background:var(--bg);border-radius:999px;padding:9px 16px;font-weight:600}
+.row2{display:flex;gap:10px;margin-top:12px}.row2>*{flex:1}
+.toast{position:fixed;left:50%;bottom:92px;transform:translateX(-50%);background:#12201b;color:#fff;border-radius:99px;padding:10px 18px;font-size:14px;z-index:20}
+</style>
+<script>
+(function(){
+"use strict";
+var KEY="parkpoint.v1",SAMPLE={lat:24.5232,lng:54.5994};
+var S={vehicle:"My car",units:"m",demo:false,lookup:true,spots:[],cur:null,timer:null};
+try{var raw=localStorage.getItem(KEY);if(raw){var o=JSON.parse(raw);for(var k in o)S[k]=o[k]}}catch(e){}
+function persist(){try{localStorage.setItem(KEY,JSON.stringify(S));return true}catch(e){toast("Storage full or blocked: not saved on this device");return false}}
+var $=function(s){return document.querySelector(s)};
+var tab="find",pos=null,heading=0,headKnown=false,watchId=null,fixTimer=null,compassOn=false;
+function esc(t){return String(t==null?"":t).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+function toast(m){var d=document.createElement("div");d.className="toast";d.textContent=m;document.body.appendChild(d);setTimeout(function(){d.remove()},2600)}
+/* ---------- geometry ---------- */
+var R=6371000,rad=function(d){return d*Math.PI/180};
+function dist(a,b){var dl=rad(b.lat-a.lat),dg=rad(b.lng-a.lng),x=Math.sin(dl/2)*Math.sin(dl/2)+Math.cos(rad(a.lat))*Math.cos(rad(b.lat))*Math.sin(dg/2)*Math.sin(dg/2);return 2*R*Math.asin(Math.sqrt(x))}
+function bearing(a,b){var y=Math.sin(rad(b.lng-a.lng))*Math.cos(rad(b.lat)),x=Math.cos(rad(a.lat))*Math.sin(rad(b.lat))-Math.sin(rad(a.lat))*Math.cos(rad(b.lat))*Math.cos(rad(b.lng-a.lng));return(Math.atan2(y,x)*180/Math.PI+360)%360}
+function fmtD(m){if(S.units==="ft"){var f=m*3.281;return f<1000?Math.round(f)+" ft":(f/5280).toFixed(2)+" mi"}return m<1000?Math.round(m)+" m":(m/1000).toFixed(2)+" km"}
+function ago(t){var s=Math.max(0,(Date.now()-t)/1000);if(s<60)return"just now";if(s<3600)return Math.floor(s/60)+" min ago";if(s<86400)return Math.floor(s/3600)+" h "+Math.floor(s%3600/60)+" min ago";return new Date(t).toLocaleString([], {day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})}
+function curSpot(){for(var i=0;i<S.spots.length;i++)if(S.spots[i].id===S.cur)return S.spots[i];return null}
+function mapsLink(s){return"https://www.google.com/maps/search/?api=1&query="+s.lat.toFixed(6)+","+s.lng.toFixed(6)}
+function dirLink(s){return"https://www.google.com/maps/dir/?api=1&destination="+s.lat.toFixed(6)+","+s.lng.toFixed(6)+"&travelmode=walking"}
+/* ---------- position ---------- */
+function setChip(txt,ok){$("#gpsTxt").textContent=txt;$("#gpsChip i").className=ok?"":"off"}
+function banner(msg,cls){$("#banner").innerHTML=msg?'<div class="banner '+(cls||"")+'">'+msg+'</div>':""}
+function useDemo(why){
+  stopGeo();S.demoActive=true;
+  if(!pos||!pos.demo){var c=curSpot();pos={lat:c?c.lat+0.0006:SAMPLE.lat,lng:c?c.lng+0.0004:SAMPLE.lng,acc:5,demo:true}}
+  heading=heading||0;headKnown=true;setChip("Demo mode",false);
+  banner(why||"Demo mode: position is simulated. Use the buttons to walk around.","warn");render()}
+function stopGeo(){if(watchId!=null&&navigator.geolocation){try{navigator.geolocation.clearWatch(watchId)}catch(e){}}watchId=null;clearTimeout(fixTimer)}
+function startGeo(){
+  S.demoActive=false;
+  if(S.demo){useDemo();return}
+  if(!navigator.geolocation){useDemo("GPS is not available here, so demo mode is on.");return}
+  setChip("Locating…",false);
+  fixTimer=setTimeout(function(){if(!pos)useDemo("No GPS fix yet. Demo mode is on; GPS works when the app is opened on a phone over https.")},9000);
+  try{watchId=navigator.geolocation.watchPosition(function(p){clearTimeout(fixTimer);S.demoActive=false;
+      pos={lat:p.coords.latitude,lng:p.coords.longitude,acc:p.coords.accuracy,demo:false};
+      if(p.coords.heading!=null&&!isNaN(p.coords.heading)&&!compassOn){heading=p.coords.heading;headKnown=true}
+      setChip("GPS ±"+Math.round(p.coords.accuracy)+" m",p.coords.accuracy<40);banner("");update()},
+    function(err){clearTimeout(fixTimer);useDemo(err&&err.code===1?"Location is blocked in this window, so demo mode is on. On your phone, allow location for this page.":"GPS error. Demo mode is on.")},
+    {enableHighAccuracy:true,maximumAge:2000,timeout:20000})}catch(e){useDemo()}
+}
+function onOri(e){if(S.demoActive)return;var h=null;if(e.webkitCompassHeading!=null)h=e.webkitCompassHeading;else if(e.absolute&&e.alpha!=null)h=(360-e.alpha)%360;if(h!=null){heading=h;headKnown=true;compassOn=true;update()}}
+function startCompass(){try{if(typeof DeviceOrientationEvent!=="undefined"&&typeof DeviceOrientationEvent.requestPermission==="function"){DeviceOrientationEvent.requestPermission().then(function(r){if(r==="granted"){addOri()}else toast("Compass permission denied")}).catch(function(){})}else addOri()}catch(e){}}
+function addOri(){window.addEventListener("deviceorientationabsolute",onOri,true);window.addEventListener("deviceorientation",onOri,true)}
+/* ---------- save / actions ---------- */
+function saveHere(level){
+  if(!pos){toast("Waiting for a location fix");return}
+  var s={id:"p"+Date.now(),lat:pos.lat,lng:pos.lng,acc:Math.round(pos.acc||0),t:Date.now(),note:"",level:level||"",photo:"",addr:"",demo:!!pos.demo};
+  S.spots.unshift(s);S.spots=S.spots.slice(0,25);S.cur=s.id;persist();render();toast("Parking spot saved");
+  if(S.lookup&&!pos.demo){try{fetch("https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat="+s.lat+"&lon="+s.lng).then(function(r){return r.json()}).then(function(j){if(j&&j.display_name){s.addr=j.display_name.split(",").slice(0,3).join(",");persist();render()}}).catch(function(){})}catch(e){}}
+}
+function modal(html,onMount){var m=document.createElement("div");m.className="modal";m.innerHTML='<div class="sheet">'+html+'</div>';m.addEventListener("click",function(e){if(e.target===m)m.remove()});document.body.appendChild(m);if(onMount)onMount(m);return m}
+function askSave(){modal('<h3>Save parking spot</h3><div class="meta">Saves your current position for <b>'+esc(S.vehicle)+'</b>.</div><label class="lbl">Level / row / bay (optional)</label><input type="text" id="lv" placeholder="e.g. B2, bay 47" maxlength="30"><div class="row2"><button class="btn alt" data-x>Cancel</button><button class="btn" id="go">Save here</button></div>',function(m){
+  m.querySelector("[data-x]").onclick=function(){m.remove()};m.querySelector("#go").onclick=function(){saveHere(m.querySelector("#lv").value.trim());m.remove()}})}
+function editNote(){var s=curSpot();if(!s)return;modal('<h3>Note</h3><textarea id="nt" rows="4" maxlength="300" placeholder="Pillar C, near the lift, red sign…">'+esc(s.note)+'</textarea><div class="row2"><button class="btn alt" data-x>Cancel</button><button class="btn" id="go">Save note</button></div>',function(m){
+  m.querySelector("[data-x]").onclick=function(){m.remove()};m.querySelector("#go").onclick=function(){s.note=m.querySelector("#nt").value.trim();persist();m.remove();render()}})}
+function addPhoto(){var s=curSpot();if(!s)return;var inp=document.createElement("input");inp.type="file";inp.accept="image/*";inp.setAttribute("capture","environment");
+  inp.onchange=function(){var f=inp.files&&inp.files[0];if(!f)return;var img=new Image(),u=URL.createObjectURL(f);img.onload=function(){var w=640,sc=Math.min(1,w/img.width),c=document.createElement("canvas");c.width=Math.round(img.width*sc);c.height=Math.round(img.height*sc);c.getContext("2d").drawImage(img,0,0,c.width,c.height);s.photo=c.toDataURL("image/jpeg",.7);URL.revokeObjectURL(u);if(persist())render()};img.src=u};inp.click()}
+function timerModal(){modal('<h3>Parking timer</h3><div class="meta">Counts down on screen so you remember to move the car or renew the ticket.</div><div class="chips"><button data-m="15">15 min</button><button data-m="30">30 min</button><button data-m="60">1 h</button><button data-m="120">2 h</button></div><label class="lbl">Or minutes</label><input type="number" id="cm" min="1" max="1440" placeholder="e.g. 45"><div class="row2"><button class="btn alt" data-x>Cancel</button><button class="btn" id="go">Start</button></div>',function(m){
+  var set=function(min){if(!min||min<1)return;S.timer={endsAt:Date.now()+min*60000};persist();m.remove();render()};
+  m.querySelector("[data-x]").onclick=function(){m.remove()};m.querySelectorAll("[data-m]").forEach(function(b){b.onclick=function(){set(+b.dataset.m)}});m.querySelector("#go").onclick=function(){set(+m.querySelector("#cm").value)}})}
+function shareModal(){var s=curSpot();if(!s)return;var txt=S.vehicle+" is parked here: "+mapsLink(s)+(s.level?" ("+s.level+")":"")+(s.note?" – "+s.note:"");
+  modal('<h3>Share location</h3><div class="meta">Send this to family or save it elsewhere.</div><textarea id="st" rows="3" readonly>'+esc(txt)+'</textarea><div class="row2"><button class="btn alt" data-x>Close</button><button class="btn" id="cp">Copy</button></div>',function(m){
+  m.querySelector("[data-x]").onclick=function(){m.remove()};m.querySelector("#cp").onclick=function(){var ta=m.querySelector("#st");ta.select();var done=function(){toast("Copied")};try{navigator.clipboard.writeText(txt).then(done,function(){document.execCommand("copy");done()})}catch(e){try{document.execCommand("copy");done()}catch(_){}}}})}
+/* ---------- views ---------- */
+function ringSvg(brg,dstr,isHere){
+  var rot=headKnown?brg-heading:brg,nrot=headKnown?-heading:0;
+  var ticks="";for(var i=0;i<72;i++){var a=i*5,l=i%6===0?10:5;ticks+='<line x1="136" y1="10" x2="136" y2="'+(10+l)+'" stroke="var(--mut)" stroke-opacity=".5" stroke-width="'+(i%6===0?2:1)+'" transform="rotate('+a+' 136 136)"/>'}
+  return '<svg viewBox="0 0 272 272"><g transform="rotate('+nrot+' 136 136)">'+ticks+
+  '<text x="136" y="40" text-anchor="middle" font-weight="800" font-size="16" fill="var(--pri)">N</text><text x="248" y="141" text-anchor="middle" font-size="13" fill="var(--mut)">E</text><text x="136" y="256" text-anchor="middle" font-size="13" fill="var(--mut)">S</text><text x="24" y="141" text-anchor="middle" font-size="13" fill="var(--mut)">W</text></g>'+
+  '<circle cx="136" cy="136" r="104" fill="none" stroke="'+(isHere?"var(--ok)":"var(--pri)")+'" stroke-width="'+(isHere?10:3)+'" stroke-opacity="'+(isHere?1:.35)+'"/>'+
+  (isHere?"":'<g transform="rotate('+rot+' 136 136)"><path d="M136 22 L158 62 L142 58 L142 94 L130 94 L130 58 L114 62 Z" fill="var(--pri)"/><circle cx="136" cy="22" r="3" fill="var(--acc)"/></g>')+'</svg>'}
+function radarSvg(s){
+  var W=360,H=170,dx=(s.lng-pos.lng)*Math.cos(rad(pos.lat))*111320,dy=(s.lat-pos.lat)*110540,m=Math.max(Math.abs(dx),Math.abs(dy),25)*1.5,sc=Math.min(W,H)/2/m;
+  var cx=W/2,cy=H/2,px=cx+dx*sc,py=cy-dy*sc,g="";
+  for(var i=1;i<=2;i++)g+='<circle cx="'+cx+'" cy="'+cy+'" r="'+(i*(H/2-8)/2)+'" fill="none" stroke="var(--line)" stroke-dasharray="3 4"/>';
+  var hw=headKnown?'<path d="M'+cx+' '+cy+' L'+(cx-11)+' '+(cy-26)+' Q'+cx+' '+(cy-32)+' '+(cx+11)+' '+(cy-26)+' Z" fill="var(--pri)" fill-opacity=".25" transform="rotate('+heading+' '+cx+' '+cy+')"/>':"";
+  return '<svg class="radar" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Mini map: you and your car"><text x="10" y="18" font-size="12" font-weight="700" fill="var(--pri)">N ↑</text>'+g+'<line x1="'+cx+'" y1="'+cy+'" x2="'+px+'" y2="'+py+'" stroke="var(--pri)" stroke-opacity=".5" stroke-dasharray="4 4"/>'+hw+'<circle cx="'+cx+'" cy="'+cy+'" r="7" fill="#2563eb" stroke="#fff" stroke-width="2.5"/><g transform="translate('+px+','+py+')"><circle r="13" fill="var(--acc)"/><path d="M-6 3l1.2-4a1.4 1.4 0 0 1 1.3-1h7a1.4 1.4 0 0 1 1.3 1L6 3z M-6 3v3M6 3v3" stroke="#12201b" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g></svg>'}
+function demoPad(){return S.demoActive?'<div class="card"><b>Demo controls</b><div class="meta">Simulated walking and turning. Step = 10 m.</div><div class="demo"><button data-mv="rl">⟲ 15°</button><button data-mv="n">▲ N</button><button data-mv="rr">⟳ 15°</button><button data-mv="w">◀ W</button><button data-mv="s">▼ S</button><button data-mv="e">E ▶</button></div></div>':""}
+function viewFind(){
+  var s=curSpot(),h="";
+  if(!s){return '<div class="card empty"><svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="var(--pri)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.6"/></svg><h2>No parked car saved</h2><p>Tap the button when you leave your car. ParkPoint will guide you back.</p><button class="btn" id="saveBtn">Save my parking spot</button></div>'+demoPad()+tip()}
+  var d=pos?dist(pos,s):0,b=pos?bearing(pos,s):0,here=pos&&d<15;
+  h+='<div class="ring">'+(pos?ringSvg(b,fmtD(d),here):ringSvg(0,"",false))+'<div class="mid"><div>'+(here?'<div class="big here">Here</div><div class="sub">You are at your car</div>':'<div class="big">'+(pos?fmtD(d):"…")+'</div><div class="sub">'+(pos?"to your car · "+compass8(b):"waiting for location")+'</div>')+'</div></div></div>';
+  if(!headKnown&&pos&&!pos.demo)h+='<div style="text-align:center"><button class="btn line" id="cmp">Enable compass for the live arrow</button></div>';
+  h+='<div class="card spot"><div class="row"><div><b>'+esc(S.vehicle)+'</b><div class="meta">Parked '+ago(s.t)+' · accuracy ±'+s.acc+' m'+(s.demo?" · demo spot":"")+'</div></div></div>'+
+  (s.addr?'<div class="meta">'+esc(s.addr)+'</div>':'')+(s.level?'<div style="margin-top:8px"><span class="pill">'+esc(s.level)+'</span></div>':'')+(s.note?'<div style="margin-top:8px">'+esc(s.note)+'</div>':'')+(s.photo?'<img class="photo" alt="Photo of the parking spot" src="'+s.photo+'">':'')+'</div>';
+  if(pos)h+='<div class="card" style="padding:8px">'+radarSvg(s)+'</div>';
+  h+='<a class="btn" style="margin-top:12px" href="'+dirLink(s)+'" target="_blank" rel="noopener">🚶 Walking directions in Google Maps</a>';
+  h+='<div class="grid3"><a class="btn alt" href="'+mapsLink(s)+'" target="_blank" rel="noopener">🗺️<span>Map</span></a><button class="btn alt" id="bTimer">⏱️<span>Timer</span></button><button class="btn alt" id="bShare">🔗<span>Share</span></button><button class="btn alt" id="bNote">✏️<span>Note</span></button><button class="btn alt" id="bPhoto">📷<span>Photo</span></button><button class="btn alt" id="saveBtn">📍<span>New spot</span></button></div>';
+  return h+demoPad()+tip()}
+function tip(){return '<div class="meta" style="text-align:center;margin-top:14px">Saved only on this device. Nothing is uploaded.</div>'}
+function compass8(b){return["N","NE","E","SE","S","SW","W","NW"][Math.round(b/45)%8]}
+function viewHist(){
+  if(!S.spots.length)return '<div class="card empty"><h2>No history yet</h2><p>Your saved parking spots appear here.</p></div>';
+  return '<div class="card list">'+S.spots.map(function(s,i){return '<div class="it"><div class="dot">'+(S.spots.length-i)+'</div><div class="tx" data-pick="'+s.id+'" style="cursor:pointer"><div><b>'+(s.id===S.cur?"Current · ":"")+esc(new Date(s.t).toLocaleString([], {weekday:"short",day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}))+'</b></div><div class="meta">'+esc(s.level||s.addr||s.lat.toFixed(5)+", "+s.lng.toFixed(5))+(s.note?" · "+esc(s.note):"")+'</div></div><button class="x" data-del="'+s.id+'" aria-label="Delete">✕</button></div>'}).join("")+'</div><div style="text-align:center;margin-top:8px"><button class="btn line" id="clr">Clear all history</button></div>'}
+function viewSet(){
+  return '<div class="card"><label class="lbl" style="margin-top:0">Vehicle name</label><input type="text" id="vn" value="'+esc(S.vehicle)+'" maxlength="30"><label class="lbl">Distance units</label><select id="un"><option value="m"'+(S.units==="m"?" selected":"")+'>Metres / km</option><option value="ft"'+(S.units==="ft"?" selected":"")+'>Feet / miles</option></select></div>'+
+  '<div class="card" style="padding:4px 16px"><div class="sw"><div><b>Demo mode</b><div class="meta">Simulate GPS and walking (for trying the app)</div></div><button class="tg'+(S.demo?" on":"")+'" id="tgDemo" aria-label="Demo mode"></button></div><div class="sw"><div><b>Look up street address</b><div class="meta">Uses OpenStreetMap when a real GPS fix is saved</div></div><button class="tg'+(S.lookup?" on":"")+'" id="tgLook" aria-label="Address lookup"></button></div></div>'+
+  '<div class="card"><b>About this draft</b><div class="meta" style="margin-top:6px">A web app cannot start itself when you park. Save the spot manually when you leave the car. Real GPS needs the page opened over https on a phone with location allowed. Automatic parking detection (Bluetooth or car disconnect) would need a native app.</div></div>'}
+function render(){
+  var v=$("#view");v.innerHTML=tab==="find"?viewFind():tab==="hist"?viewHist():viewSet();wire();paintTimer();
+  document.querySelectorAll("nav button").forEach(function(b){b.classList.toggle("on",b.dataset.tab===tab)})}
+function update(){if(tab==="find")render()}
+function paintTimer(){
+  var el=$("#banner");if(!S.timer){if(!S.demoActive&&el.firstChild&&el.firstChild.dataset&&el.firstChild.dataset.t)banner("");return}
+  var left=S.timer.endsAt-Date.now();
+  if(left<=0){el.innerHTML='<div class="banner bad" data-t="1">⏱️ Parking time is up! <button class="btn line" style="display:inline;width:auto;padding:0 0 0 8px" id="tx">Dismiss</button></div>';try{navigator.vibrate&&navigator.vibrate([300,150,300])}catch(e){}}
+  else{var m=Math.floor(left/60000),s=Math.floor(left%60000/1000);el.innerHTML='<div class="banner" data-t="1">⏱️ Parking time left: <b>'+(m>=60?Math.floor(m/60)+" h "+m%60+" min":m+":"+("0"+s).slice(-2))+'</b> <button class="btn line" style="display:inline;width:auto;padding:0 0 0 8px" id="tx">Cancel</button></div>'}
+  var tx=$("#tx");if(tx)tx.onclick=function(){S.timer=null;persist();banner(S.demoActive?"Demo mode: position is simulated. Use the buttons to walk around.":"",S.demoActive?"warn":"")}}
+function wire(){
+  var g=function(id){return document.getElementById(id)};
+  if(g("saveBtn"))g("saveBtn").onclick=askSave;if(g("bTimer"))g("bTimer").onclick=timerModal;if(g("bShare"))g("bShare").onclick=shareModal;if(g("bNote"))g("bNote").onclick=editNote;if(g("bPhoto"))g("bPhoto").onclick=addPhoto;if(g("cmp"))g("cmp").onclick=startCompass;
+  document.querySelectorAll("[data-mv]").forEach(function(b){b.onclick=function(){var k=b.dataset.mv,st=10;if(k==="rl")heading=(heading+345)%360;else if(k==="rr")heading=(heading+15)%360;else{var dl=0,dg=0;if(k==="n")dl=st/110540;if(k==="s")dl=-st/110540;if(k==="e")dg=st/(111320*Math.cos(rad(pos.lat)));if(k==="w")dg=-st/(111320*Math.cos(rad(pos.lat)));pos.lat+=dl;pos.lng+=dg}render()}});
+  document.querySelectorAll("[data-pick]").forEach(function(e){e.onclick=function(){S.cur=e.dataset.pick;persist();tab="find";render()}});
+  document.querySelectorAll("[data-del]").forEach(function(e){e.onclick=function(){S.spots=S.spots.filter(function(s){return s.id!==e.dataset.del});if(S.cur===e.dataset.del)S.cur=S.spots[0]?S.spots[0].id:null;persist();render()}});
+  if(g("clr"))g("clr").onclick=function(){if(g("clr").dataset.sure){S.spots=[];S.cur=null;persist();render()}else{g("clr").dataset.sure=1;g("clr").textContent="Tap again to confirm"}};
+  if(g("vn"))g("vn").oninput=function(){S.vehicle=g("vn").value||"My car";persist()};
+  if(g("un"))g("un").onchange=function(){S.units=g("un").value;persist()};
+  if(g("tgDemo"))g("tgDemo").onclick=function(){S.demo=!S.demo;persist();pos=null;startGeo();render()};
+  if(g("tgLook"))g("tgLook").onclick=function(){S.lookup=!S.lookup;persist();render()}}
+document.querySelectorAll("nav button").forEach(function(b){b.onclick=function(){tab=b.dataset.tab;render()}});
+setInterval(function(){if(S.timer)paintTimer();if(tab==="find"&&curSpot())render()},1000);
+startGeo();
+try{if('serviceWorker' in navigator&&location.protocol==='https:'||location.hostname==='localhost'){navigator.serviceWorker.register('sw.js').catch(function(){})}}catch(e){}
+try{if(!(typeof DeviceOrientationEvent!=="undefined"&&typeof DeviceOrientationEvent.requestPermission==="function"))addOri()}catch(e){}
+render();
+})();
+</script>
+</body>
+</html>
